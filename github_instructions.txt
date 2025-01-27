@@ -1,0 +1,16 @@
+
+
+git init -b main
+git add composite_vars_lineplot.ipynb .
+git commit -m "First commit"
+ncar jupyterhub ssh key:
+    SHA256:iX/JuLeAEHWKP2wJEYVPGr33rOdF8MaL26hehGtZzAk
+git remote add origin url
+kuni repo: git@github.com:sadiecwikiel/kuni_geofish.git
+git push origin YOUR_BRANCH
+
+if the wrong directory is the origin (check using git remote -v), do git remote remove origin then add the correct one
+
+if having errors pushing, fetch first? git fetch origin main
+climate_tools_project/climate_tools
+lololol so many freakin errors
