@@ -16,7 +16,7 @@ def basic_sst_composites(tos,n34,regbox,strt,fin,timespi):
 
     ens_sst=tos.sel(lat=slice(regbox[0],regbox[1]),lon=slice(regbox[2],regbox[3]),time=slice(timespi[0],timespi[1]))
     #ens_n34=tos.sel(lat=slice(ninobox[0],ninobox[1]),lon=slice(ninobox[2],ninobox[3]),time=slice(times[0],times[1]))
-    
+    # print('ens_sst=',ens_sst) tjos os rogjt
     clim=ens_n34.groupby('time.month').mean()
     ens_n34=ens_n34.groupby('time.month')-clim  
 
@@ -29,12 +29,16 @@ def basic_sst_composites(tos,n34,regbox,strt,fin,timespi):
 
     tmpdjf1=ens_sst.resample(time='QS-DEC').mean(dim="time")
     tmpdjf1=tmpdjf1.where(tmpdjf1.time.dt.month == 12,drop="True") # all sst
-    ens_sst_djf=tmpdjf
+    ens_sst_djf=tmpdjf1
+    #print('ens_sst_djf=',ens_sst_djf) this is right
 
     # El Nino when n34 DJF SST is greater than 1 stnadard deviation, La Nina when less
-    tmpn34std=ens_n34_djf.std('time').mean('member').squeeze() 
+    tmpn34std=ens_n34_djf.std('time').mean('member').mean('lat').mean('lon').squeeze() 
+    print('tmpn34std=',tmpn34std)
     msk_en=ens_n34_djf > 1*tmpn34std
+    print('msk_en=',msk_en) # this is the problem size
     en_evt=ens_sst_djf.where(msk_en, drop=True).squeeze()
+    print('en_evt=',en_evt)
 
     msk_ln=ens_n34_djf < -1*tmpn34std
     ln_evt=ens_sst_djf.where(msk_ln, drop=True).squeeze()
