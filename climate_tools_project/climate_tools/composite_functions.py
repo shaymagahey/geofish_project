@@ -1,4 +1,5 @@
-
+# Shay Magahey UCSB 2025
+# bunch of codes for ENSO composites
 import cftime
 import xarray as xr
 import numpy as np
