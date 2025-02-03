@@ -51,5 +51,5 @@ ssp245_all=xr.concat(ssp245_f1,dim='member')
 
 path_to_your_scratch='/glade/derecho/scratch/smagahey/geofish/'
 # BE CAREFUL: scratch storage is temporary. 180 days?
-ssp245_all.to_netcdf(path_to_your_scratch+'CESM2-WACCM-SSP245.'+var+'.allmems.nc')
+ssp245_all.to_netcdf(path_to_your_scratch+'control.'+var+'.allmems.nc')
 

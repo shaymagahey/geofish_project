@@ -1,4 +1,5 @@
-
+# Shay Magahey UCSB 2025
+# bunch of codes for ENSO composites
 import cftime
 import xarray as xr
 import numpy as np
@@ -190,13 +191,14 @@ def composite_anyvar(tos,anyvar,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs
     ln_evt=ens_sst_djf.where(msk_ln, drop=True).squeeze()
 
     yrrange=np.arange(strt,fin,1)
-
+    #print(yrrange)
+    
     enyrs_per=[]
 
-    for i in range(0,16):
-        A=msk_en[i,:]
-        #print(A)
-        fut=ma.masked_array(yrrange,mask=~A[0:30],fill_value=-99999)
+    for i in range(len(anyvar.member)):
+        A=msk_en.isel(member=i)
+        #print(A) # A is 34. yrrange is 35
+        fut=ma.masked_array(yrrange[0:len(A)],mask=~A,fill_value=-99999)
         #m=A[0:30]
         #fut=xr.where(futyrs!=np.nan,futyrs,np.nan)
         #print(fut)
@@ -207,10 +209,10 @@ def composite_anyvar(tos,anyvar,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs
     ninoyrs_mem=np.where(ninoyrs_mem!=-99999999,ninoyrs_mem,np.nan)
 
     lnyrs_per=[]
-    for i in range(0,16):
-        B=msk_ln[i,:]
+    for i in range(len(anyvar.member)):
+        B=msk_ln.isel(member=0)
         #print(A)
-        futln=ma.masked_array(yrrange,mask=~B[0:30],fill_value=-99999)
+        futln=ma.masked_array(yrrange[0:len(B)],mask=~B,fill_value=-99999)
         #m=A[0:30]
         #fut=xr.where(futyrs!=np.nan,futyrs,np.nan)
         #print(fut)
@@ -225,7 +227,7 @@ def composite_anyvar(tos,anyvar,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs
     # next want to just get SSTs for years that are el nino/la nina
 
     
-    time = pd.date_range(start=strtstr, periods=30, freq='AS')
+    time = pd.date_range(start=strtstr, periods=35, freq='AS')
     time_coord_np = np.array(time)
     yrs=yrs.rename({'dim_0':'time'})
     # Assign the time coordinate to the data array
@@ -236,32 +238,45 @@ def composite_anyvar(tos,anyvar,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs
 
     mems=np.array([0,1,2,3,4,5,6,7,8,10,11,12,13,14,15])
     enlist=[]
-    for m in mems:
+    for m in range(len(anyvar.member)):
         print('member=',m)
         thismem=xr.DataArray(ninoyrs_mem[m,:]).rename({'dim_0':'time'}) # set of yrs for this member
+        #print(thismem)
+        yrs=yrs[0:len(thismem)]
         thisyrsen=yrs.where(~thismem.isnull(),drop=True) # el nino yrs
-        sstEN=anyvar[m,:,:,:] # 361x10x160
+        #print(anyvar.time)
+        sstEN=anyvar.isel(member=m) # 361x10x160
+        #print(sstEN)
         #fill_value = -999
         #arr_filled=thisyrs.where(~thisyrs.isnull(), fill_value)
         sstEN['time']=dts
         sstEN=sstEN.convert_calendar("proleptic_gregorian",use_cftime=False)
         #print(thisyrsen)
         #print(sstEN.time)
-        sstENyrs=sstEN.sel(time=thisyrsen).mean('time')
+        if '2035' in thisyrsen:
+            thisyrsen=thisyrsen[1:]
+            sstENyrs=sstEN.sel(time=thisyrsen).mean('time')
+        else:
+            sstENyrs=sstEN.sel(time=thisyrsen).mean('time')
         enlist.append(sstENyrs)
     ninoany=xr.concat(enlist,dim='member')
     # ERROR: not all index values found in time: print time: probably what you were doung yesterday w format
     
     lnlist=[]
-    for m in mems:
+    for m in range(len(anyvar.member)):
         print('member=',m)
         thismem=xr.DataArray(ninayrs_mem[m,:]).rename({'dim_0':'time'}) # set of yrs for this member
+        yrs=yrs[0:len(thismem)]
         thisyrsln=yrs.where(~thismem.isnull(),drop=True) # el nino yrs
         sstLN=anyvar[m,:,:,:] # 361x10x160
         
         sstLN['time']=dts
         sstLN=sstLN.convert_calendar("proleptic_gregorian",use_cftime=False)
-        sstLNyrs=sstLN.sel(time=thisyrsln).mean('time')
+        if '2035' in thisyrsln:
+            thisyrsln=thisyrsln[1:]
+            sstLNyrs=sstLN.sel(time=thisyrsln).mean('time')
+        else:
+            sstLNyrs=sstLN.sel(time=thisyrsln).mean('time')
         lnlist.append(sstLNyrs)
     ninaany=xr.concat(lnlist,dim='member')
     return ninoany,ninaany

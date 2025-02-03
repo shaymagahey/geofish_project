@@ -10,8 +10,8 @@ begin
 ; if chen knows why and could fix that would be sick
 ; second fix: ouput lat/lons should be integers, not floating point numbers. I will get to this eventually but for now you can edit it in python: extract lat/lon var, then do var.astype(int)
 ;-----------------------------------------------------------------------------------------------------
-Fin = addfile("/glade/derecho/scratch/smagahey/geofish/CESM2-WACCM-SSP245.SST.allmems.nc","r")
-Fout = addfile("/glade/derecho/scratch/smagahey/geofish/CESM2-WACCM-SSP245.SST.regridded.allmems.nc","c")
+Fin = addfile("/glade/derecho/scratch/smagahey/geofish/sai.SST.allmems.nc","r")
+Fout = addfile("/glade/derecho/scratch/smagahey/geofish/sai.SST.allmems.regridded.nc","c")
 
 print("files created")
 
