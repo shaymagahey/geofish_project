@@ -313,6 +313,8 @@ def evolution_composites(var,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs):
     ens_n34=ens_n34-ens_n34.mean('member')
         
     # Remove climatology
+    # all of this is area averaged
+    
     clim=ens_n34.groupby('time.month').mean()
     ens_n34=ens_n34.groupby('time.month')-clim  
 
@@ -320,22 +322,27 @@ def evolution_composites(var,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs):
     ens_sst=ens_sst.groupby('time.month')-clim  
 
     # Calculate DJF averages
-    tmpdjf=ens_n34 #.resample(time='QS-DEC').mean(dim="time")
-    tmpdjf=tmpdjf.where(tmpdjf.time.dt.month == 1,drop="True") # n34 sst
+    tmpdjf=ens_n34.resample(time='QS-DEC').mean(dim="time")
+    #print(tmpdjf)
+    tmpdjf=tmpdjf.where(tmpdjf.time.dt.month == 12,drop="True") # n34 sst
     ens_n34_djf=tmpdjf
     
-    tmpdjf1=ens_sst #.resample(time='QS-DEC').mean(dim="time")
-    tmpdjf1=tmpdjf1.where(tmpdjf1.time.dt.month == 1,drop="True") # all sst
-    ens_sst_djf=tmpdjf1   
+    
+    tmpdjf1=ens_sst.resample(time='QS-DEC').mean(dim="time")
+    tmpdjf1=tmpdjf1.where(tmpdjf1.time.dt.month == 12,drop="True") # all sst
+    ens_sst_djf=tmpdjf1
+    #print(ens_sst_djf.lon)
     
     # Identify El Nino, La Nina years
     tmpn34std=ens_n34_djf.std('time').mean('member').squeeze() 
-    msk_en=ens_n34_djf > tmpn34std
+    print('std=',tmpn34std)
+    #print('n34 djf', ens_n34_djf)
+    msk_en=ens_n34_djf > 1*tmpn34std
     en_evt=ens_sst_djf.where(msk_en, drop=True).squeeze()
 
     msk_ln=ens_n34_djf < -1*tmpn34std
     ln_evt=ens_sst_djf.where(msk_ln, drop=True).squeeze()
-
+    print(en_evt)
     yrrange=np.arange(strt,fin,1)
 
     
@@ -348,7 +355,7 @@ def evolution_composites(var,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs):
     for i in range(len(en_evt.member)):
         A=msk_en.isel(member=i)
         #print('A=',A)
-        fut=xr.where(A,yrrange[0:len(A)],np.nan)
+        fut=xr.where(A[1:],yrrange[0:len(A)],np.nan)
         enyrs_per.append(fut)
         #print('fut=',fut)
     ninoyrs_mem=np.stack(enyrs_per,axis=0)
@@ -356,7 +363,7 @@ def evolution_composites(var,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs):
     lnyrs_per=[]
     for i in range(len(ln_evt.member)):
         B=msk_ln.isel(member=i)
-        futln=xr.where(B,yrrange[0:len(B)],np.nan)
+        futln=xr.where(B[1:],yrrange[0:len(B)],np.nan)
         lnyrs_per.append(futln) 
     ninayrs_mem=np.stack(lnyrs_per,axis=0)
 
@@ -377,27 +384,29 @@ def evolution_composites(var,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs):
     memEN_sst=[]
     mems=np.array([0,2,3,4,5,6,7,8,10,11,12,13,14]) # this is for E3SM bc there are E3SM members missing
     for m in range(len(var.member)):
+        print('member=',m)
         #print(f'Processing member: {m}')
         thismem=xr.DataArray(ninoyrs_mem[m,:]).rename({'dim_0':'time'}) # set of yrs for this member
-        print(thismem)
+        #print(thismem)
         yr=yrs[0:len(thismem)]
         thisyrsen=yr.where(~thismem.isnull(),drop=True) # drop nans, not isnull() keeps where there are actual values
         varEN=var[m,:] # var of interest, this member
         sstEN=var.isel(member=m).sel(time=slice(times[0],times[1]))
-        varEN['time']=dts[0:419] # change time
+        #varEN['time']=dts[0:419] # change time
         varEN=varEN.convert_calendar("proleptic_gregorian",use_cftime=False) # convert time
         monthsEN=[]
 
     
         for s in range(1,len(thisyrsen)):   
-            start=np.array(thisyrsen[s].values,dtype='datetime64[M]')-np.timedelta64(12,'M')
-            end=start+np.timedelta64(24,'M')
+            start=np.array(thisyrsen[s].values,dtype='datetime64[M]')-np.timedelta64(12,'M') # 12 months before peak
+            end=start+np.timedelta64(24,'M') # 12 months after peak
             var1=varEN.sel(time=slice(start,end)).isel(time=slice(0, 24)) # select 24 month period around peak to isolate
-
+            print('start=',start)
+            print('end=',end)
             #print(f'Event {s}: start={start}, end={end}, sst1.shape={sst1.shape}')
             monthsEN.append(var1) # append the 24 month periods
 
-        print("monthsEN=",monthsEN)
+        #print("monthsEN=",monthsEN)
 
         # this enumerate loop is the key to getting xr.concat to stack correctly
         for i,v in enumerate(monthsEN):
@@ -410,7 +419,7 @@ def evolution_composites(var,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs):
         memEN_fb.append(meaneventsEN_fb) # append for each ensemble member
         #memEN_sst.append(meaneventsEN_sst)
 
-    monthsmemsEN_fb=xr.concat(memEN_fb,dim='member')
+    monthsmemsEN_fb=xr.concat(memEN_fb,dim='member').assign_coords({'time':np.arange(-12,12,1)})
     #monthsmemsEN_sst=xr.concat(memEN_sst,dim='member')
 
     
@@ -423,7 +432,7 @@ def evolution_composites(var,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs):
         thisyrsln=yr.where(~thismem.isnull(),drop=True) # drop nans, not isnull() keeps where there are actual values
         varLN=var[m,:] # var of interest, this member
         #sstLN=tos.isel(member=m).sel(time=slice(times[0],times[1]))
-        varLN['time']=dts[0:419] # change time
+        #varLN['time']=dts[0:419] # change time
         varLN=varLN.convert_calendar("proleptic_gregorian",use_cftime=False) # convert time
         #sstEN['time']=dts # change time
         #sstEN=sstEN.convert_calendar("proleptic_gregorian",use_cftime=False)
@@ -450,7 +459,7 @@ def evolution_composites(var,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs):
         memLN_fb.append(meaneventsEN_fb) # append for each ensemble member
         #memEN_sst.append(meaneventsEN_sst)
 
-    monthsmemsLN_fb=xr.concat(memLN_fb,dim='member')
+    monthsmemsLN_fb=xr.concat(memLN_fb,dim='member').assign_coords({'time':np.arange(-12,12,1)})
     #monthsmemsEN_sst=xr.concat(memEN_sst,dim='member')
 
     # EN2D and LN2d if you want to get rid of member, months
