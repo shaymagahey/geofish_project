@@ -1,4 +1,5 @@
 # Shay Magahey UCSB 2025
+# geofish
 # bunch of codes for ENSO composites
 import cftime
 import xarray as xr
@@ -186,7 +187,7 @@ def composite_anyvar(tos,anyvar,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs
     tmpn34std=ens_n34_djf.std('time').mean('member').squeeze() 
     msk_en=ens_n34_djf > tmpn34std
     en_evt=ens_sst_djf.where(msk_en, drop=True).squeeze()
-
+    print(en_evt)
     msk_ln=ens_n34_djf < -1*tmpn34std
     ln_evt=ens_sst_djf.where(msk_ln, drop=True).squeeze()
 
@@ -197,7 +198,7 @@ def composite_anyvar(tos,anyvar,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs
 
     for i in range(len(anyvar.member)):
         A=msk_en.isel(member=i)
-        #print(A) # A is 34. yrrange is 35
+        #print(A) # A is 34. yrrange is 35 all false rn
         fut=ma.masked_array(yrrange[0:len(A)],mask=~A,fill_value=-99999)
         #m=A[0:30]
         #fut=xr.where(futyrs!=np.nan,futyrs,np.nan)
@@ -206,6 +207,7 @@ def composite_anyvar(tos,anyvar,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs
         enyrs_per.append(fut)
      # this is giving the nino years!!  
     ninoyrs_mem=np.stack(enyrs_per,axis=0)
+    #print('ninoyrs meme=',ninoyrs_mem)
     ninoyrs_mem=np.where(ninoyrs_mem!=-99999999,ninoyrs_mem,np.nan)
 
     lnyrs_per=[]
@@ -236,12 +238,12 @@ def composite_anyvar(tos,anyvar,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs
     dts=pd.date_range(start=strtstr,end=endstr,freq='MS')
     #sst['time']=dts
 
-    mems=np.array([0,1,2,3,4,5,6,7,8,10,11,12,13,14,15])
+    #mems=np.array([0,1,2,3,4,5,6,7,8,10,11,12,13,14,15])
     enlist=[]
     for m in range(len(anyvar.member)):
         print('member=',m)
         thismem=xr.DataArray(ninoyrs_mem[m,:]).rename({'dim_0':'time'}) # set of yrs for this member
-        #print(thismem)
+        #print(thismem) # all nans sick
         yrs=yrs[0:len(thismem)]
         thisyrsen=yrs.where(~thismem.isnull(),drop=True) # el nino yrs
         #print(anyvar.time)
@@ -253,10 +255,12 @@ def composite_anyvar(tos,anyvar,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs
         sstEN=sstEN.convert_calendar("proleptic_gregorian",use_cftime=False)
         #print(thisyrsen)
         #print(sstEN.time)
+        
         if '2035' in thisyrsen:
             thisyrsen=thisyrsen[1:]
             sstENyrs=sstEN.sel(time=thisyrsen).mean('time')
         else:
+            print(sstEN.sel(time=thisyrsen))
             sstENyrs=sstEN.sel(time=thisyrsen).mean('time')
         enlist.append(sstENyrs)
     ninoany=xr.concat(enlist,dim='member')
@@ -282,13 +286,13 @@ def composite_anyvar(tos,anyvar,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs
     return ninoany,ninaany
 
 
-def evolution_composites(tos,anyvar,nens,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs):
+def evolution_composites(var,regbox,ninobox,times,strt,fin,strtstr,endstr,yrs):
+    # shows evolution over 24 month period, only for SST (var)
     '''
     shay magahey ucsb
     03/06/2024
     function to get the hovmoller style data: event evolution composites
-    tos: sst data
-    nens: ensemble member size
+    var: sst data
     regbox: overall AOI
     ninobox: nino region for compositing (n34 probs)
     times: times of interest
@@ -299,11 +303,9 @@ def evolution_composites(tos,anyvar,nens,regbox,ninobox,times,strt,fin,strtstr,e
     
     '''
 
-    ens_sst=tos.sel(lat=slice(regbox[0],regbox[1]),lon=slice(regbox[2],regbox[3]),time=slice(times[0],times[1]))
-    ens_n34=tos.sel(lat=slice(ninobox[0],ninobox[1]),lon=slice(ninobox[2],ninobox[3]),time=slice(times[0],times[1]))
-    
-    ens_var=anyvar.sel(lat=slice(regbox[0],regbox[1]),lon=slice(regbox[2],regbox[3]),time=slice(times[0],times[1]))
-        
+    ens_sst=var.sel(lat=slice(regbox[0],regbox[1]),lon=slice(regbox[2],regbox[3]),time=slice(times[0],times[1]))
+    ens_n34=var.sel(lat=slice(ninobox[0],ninobox[1]),lon=slice(ninobox[2],ninobox[3]),time=slice(times[0],times[1]))
+    #print(ens_n34)
     # Calculate NINO3.4 regional average
     ens_n34=ens_n34.mean(dim="lat").mean(dim="lon").squeeze()
                 
@@ -317,161 +319,141 @@ def evolution_composites(tos,anyvar,nens,regbox,ninobox,times,strt,fin,strtstr,e
     clim=ens_sst.groupby('time.month').mean()
     ens_sst=ens_sst.groupby('time.month')-clim  
 
-    clim=ens_var.groupby('time.month').mean()
-    ens_var=ens_var.groupby('time.month')-clim  
-
     # Calculate DJF averages
     tmpdjf=ens_n34 #.resample(time='QS-DEC').mean(dim="time")
-    tmpdjf=tmpdjf.where(tmpdjf.time.dt.month == 1,drop="True") # n34 sst # THIS IS JUST January??
-    # tmpdjf = tmpdjf.assign_coords(season=("time", tmpdjf['time'].dt.season))
-    # tmpdjf=tmpdjf.where(tmpdjf.groupby('time.season').mean().season == 'DJF',drop="True") # DJF n34 sst 
+    tmpdjf=tmpdjf.where(tmpdjf.time.dt.month == 1,drop="True") # n34 sst
     ens_n34_djf=tmpdjf
     
     tmpdjf1=ens_sst #.resample(time='QS-DEC').mean(dim="time")
     tmpdjf1=tmpdjf1.where(tmpdjf1.time.dt.month == 1,drop="True") # all sst
-    # tmpdjf1 = tmpdjf1.assign_coords(season=("time", tmpdjf1['time'].dt.season))
-    # tmpdjf1=tmpdjf1.where(tmpdjf1.groupby('time.season').mean().season == 'DJF',drop="True") # DJF n34 sst 
     ens_sst_djf=tmpdjf1   
     
     # Identify El Nino, La Nina years
     tmpn34std=ens_n34_djf.std('time').mean('member').squeeze() 
-    print('ens_n34_djf',ens_n34_djf)
-    print('tmpn34std',tmpn34std)
     msk_en=ens_n34_djf > tmpn34std
-    # en_evt=ens_sst_djf.where(msk_en, drop=True).squeeze()
+    en_evt=ens_sst_djf.where(msk_en, drop=True).squeeze()
 
     msk_ln=ens_n34_djf < -1*tmpn34std
-    # ln_evt=ens_sst_djf.where(msk_ln, drop=True).squeeze()
-
-    print("Masked El Nino:", msk_en)
-    print("Masked La Nina:", msk_ln)
-    print("Time coordinates:", ens_var.time)
+    ln_evt=ens_sst_djf.where(msk_ln, drop=True).squeeze()
 
     yrrange=np.arange(strt,fin,1)
 
+    
+    #---------------------------------
+    # Isolate months around event peak
+    #---------------------------------
+    
     enyrs_per=[]
-    print('msk_en',msk_en)
-    print(yrrange)
-    for i in range(0,nens):
-        # print('i',i)
-        A=msk_en[i,:]
-        #print(A)
-        # fut=ma.masked_array(yrrange,mask=~A[0:30],fill_value=-99999)
-        fut=ma.masked_array(yrrange,mask=~A,fill_value=-99999)
-        #m=A[0:30]
-        #fut=xr.where(futyrs!=np.nan,futyrs,np.nan)
-        #print(fut)
-        fut=fut.filled(-99999999)
+    #print(en_evt)
+    for i in range(len(en_evt.member)):
+        A=msk_en.isel(member=i)
+        #print('A=',A)
+        fut=xr.where(A,yrrange[0:len(A)],np.nan)
         enyrs_per.append(fut)
-     # this is giving the nino years!!  
+        #print('fut=',fut)
     ninoyrs_mem=np.stack(enyrs_per,axis=0)
-    ninoyrs_mem=np.where(ninoyrs_mem!=-99999999,ninoyrs_mem,np.nan)
 
     lnyrs_per=[]
-    for i in range(0,nens):
-        B=msk_ln[i,:]
-        #print(A)
-        # futln=ma.masked_array(yrrange,mask=~B[0:30],fill_value=-99999)
-        futln=ma.masked_array(yrrange,mask=~B,fill_value=-99999)
-        #m=A[0:30]
-        #fut=xr.where(futyrs!=np.nan,futyrs,np.nan)
-        #print(fut)
-        futln.astype(int)
-        futln=futln.filled(-99999999)
-        lnyrs_per.append(futln)
-     # this is giving the nino years!!  
+    for i in range(len(ln_evt.member)):
+        B=msk_ln.isel(member=i)
+        futln=xr.where(B,yrrange[0:len(B)],np.nan)
+        lnyrs_per.append(futln) 
     ninayrs_mem=np.stack(lnyrs_per,axis=0)
-    ninayrs_mem=np.where(ninayrs_mem!=-99999999,ninayrs_mem,np.nan)
+
 
     # convert things to datetime because cftime is moderately useless
-    #yrs=xr.DataArray(['2070','2071','2072','2073','2074','2075','2076','2077','2078','2079','2080','2081','2082','2083','2084','2085','2086','2087','2088','2089','2090','2091','2092','2093','2094','2095','2096','2097','2098','2099'])
-    time = pd.date_range(start=strtstr, periods=(fin-strt), freq='AS')
+
+    time = pd.date_range(start=strtstr, periods=35, freq='AS')
     time_coord_np = np.array(time)
     yrs=yrs.rename({'dim_0':'time'})
     # Assign the time coordinate to the data array
     yrs['time'] = ('time', time_coord_np)
     yrs['time'] = np.array(yrs['time'].values, dtype='datetime64')
     dts=pd.date_range(start=strtstr,end=endstr,freq='MS')
-    
-    memEN=[]
-    # mems=np.array([0,2,3,4,5,6,7,8,10,11,12,13,14,15])
-    for m in range(0,nens):
-        print('member=',m)
+    #print(dts)
+    dts=dts #[0:360]
+
+    memEN_fb=[]
+    memEN_sst=[]
+    mems=np.array([0,2,3,4,5,6,7,8,10,11,12,13,14]) # this is for E3SM bc there are E3SM members missing
+    for m in range(len(var.member)):
+        #print(f'Processing member: {m}')
         thismem=xr.DataArray(ninoyrs_mem[m,:]).rename({'dim_0':'time'}) # set of yrs for this member
-        thisyrsen=yrs.where(~thismem.isnull(),drop=True)
-        sstEN=ens_var[m,:,:,:]
-        #fill_value = -999
-        #arr_filled=thisyrs.where(~thisyrs.isnull(), fill_value)
-        sstEN['time']=dts
-        # sstEN=sstEN.convert_calendar("proleptic_gregorian",use_cftime=False)
+        print(thismem)
+        yr=yrs[0:len(thismem)]
+        thisyrsen=yr.where(~thismem.isnull(),drop=True) # drop nans, not isnull() keeps where there are actual values
+        varEN=var[m,:] # var of interest, this member
+        sstEN=var.isel(member=m).sel(time=slice(times[0],times[1]))
+        varEN['time']=dts[0:419] # change time
+        varEN=varEN.convert_calendar("proleptic_gregorian",use_cftime=False) # convert time
         monthsEN=[]
-        #rangeyrs=np.arange(1,len(thisyrs),1)
+
     
-        for s in range(1,len(thisyrsen)-1):   
-            print(s)
-            # start = np.array(thisyrsen[s].values, dtype='datetime64[M]') - np.timedelta64(12, 'M')
-            # end = np.array(thisyrsen[s].values, dtype='datetime64[M]') + np.timedelta64(12, 'M')
-            start = thisyrsen['time'][s].values.astype('datetime64[M]') - np.timedelta64(12, 'M')
-            end = thisyrsen['time'][s].values.astype('datetime64[M]') + np.timedelta64(12, 'M')
-            print("start=",start)
-            print("end=",end)
-            sst1=sstEN.sel(time=slice(start,end))#,lat=slice(-5,5),lon=slice(120,280))
-            #print("sst=",sst1) 
-            monthsEN.append(sst1)
-        #events=xr.concat(months,dim='mo') 
-        print("monthsEN",monthsEN)
-        # Check if monthsEN is empty
-        if monthsEN:
-            eventsEN=np.stack(np.array(monthsEN),axis=0)
-            meanmonthsEN=np.nanmean(eventsEN,axis=0) # mean of empty slice?
-            #print("meanmonths shape=",meanmonths.shape)
-            memEN.append(meanmonthsEN)
-        else:
-            # Handle the empty case
-            print("monthsEN is empty. Skipping stacking and mean calculation.")
-            meanmonthsEN = None  # Or some other appropriate action
+        for s in range(1,len(thisyrsen)):   
+            start=np.array(thisyrsen[s].values,dtype='datetime64[M]')-np.timedelta64(12,'M')
+            end=start+np.timedelta64(24,'M')
+            var1=varEN.sel(time=slice(start,end)).isel(time=slice(0, 24)) # select 24 month period around peak to isolate
 
-    monthsmemsEN=np.stack(memEN,axis=0)
+            #print(f'Event {s}: start={start}, end={end}, sst1.shape={sst1.shape}')
+            monthsEN.append(var1) # append the 24 month periods
 
-    memLN=[]
-    for m in range(0,nens): #mems:
-        print('member=',m)
+        print("monthsEN=",monthsEN)
+
+        # this enumerate loop is the key to getting xr.concat to stack correctly
+        for i,v in enumerate(monthsEN):
+            v['time'] = np.arange(24)  # Assign a consistent time coordinate
+            monthsEN[i] = v
+
+        events_fb_en=xr.concat(monthsEN, dim='event')
+        meaneventsEN_fb=events_fb_en.mean('event')
+        #meaneventsEN_sst=events_sst_en.mean('event')
+        memEN_fb.append(meaneventsEN_fb) # append for each ensemble member
+        #memEN_sst.append(meaneventsEN_sst)
+
+    monthsmemsEN_fb=xr.concat(memEN_fb,dim='member')
+    #monthsmemsEN_sst=xr.concat(memEN_sst,dim='member')
+
+    
+    # does the same as the above loop but for la nina
+    memLN_fb=[]
+    for m in range(len(var.member)):
+        #print(f'Processing member: {m}')
         thismem=xr.DataArray(ninayrs_mem[m,:]).rename({'dim_0':'time'}) # set of yrs for this member
-        thisyrsln=yrs.where(~thismem.isnull(),drop=True)
-        sstLN=ens_var[m,:,:,:]
-        #fill_value = -999
-        #arr_filled=thisyrs.where(~thisyrs.isnull(), fill_value)
-        sstLN['time']=dts
-        # sstLN=sstLN.convert_calendar("proleptic_gregorian",use_cftime=False)
+        yr=yrs[0:len(thismem)]
+        thisyrsln=yr.where(~thismem.isnull(),drop=True) # drop nans, not isnull() keeps where there are actual values
+        varLN=var[m,:] # var of interest, this member
+        #sstLN=tos.isel(member=m).sel(time=slice(times[0],times[1]))
+        varLN['time']=dts[0:419] # change time
+        varLN=varLN.convert_calendar("proleptic_gregorian",use_cftime=False) # convert time
+        #sstEN['time']=dts # change time
+        #sstEN=sstEN.convert_calendar("proleptic_gregorian",use_cftime=False)
         monthsLN=[]
-        #rangeyrs=np.arange(1,len(thisyrs),1)
-    
-        for s in range(1,len(thisyrsln)-1):   
-            print(s)
-            # start=np.array(thisyrsln[s].values,dtype='datetime64[M]')-np.timedelta64(12,'M')
-            # end=np.array(thisyrsln[s].values,dtype='datetime64[M]')+np.timedelta64(12,'M')
-            start = thisyrsln['time'][s].values.astype('datetime64[M]') - np.timedelta64(12, 'M')
-            end = thisyrsln['time'][s].values.astype('datetime64[M]') + np.timedelta64(12, 'M')
-            print("start=",start)
-            print("end=",end)
-            sst2=sstLN.sel(time=slice(start,end))#,lat=slice(-5,5),lon=slice(120,280))
-            #print("sst=",sst2)
-            monthsLN.append(sst2)
-            #print("monthsLN=",monthsLN)
-        #events=xr.concat(months,dim='mo')
-        eventsLN=np.stack(np.array(monthsLN),axis=0)
-        meanmonthsLN=np.nanmean(eventsLN,axis=0)
-        #print("meanmonths shape=",meanmonths.shape)
-        memLN.append(meanmonthsLN)
+        #sstENmonth=[]
+        
+        for s in range(1,len(thisyrsln)):   
+            start=np.array(thisyrsln[s].values,dtype='datetime64[M]')-np.timedelta64(12,'M')
+            end=start+np.timedelta64(24,'M')
+            var0=varLN.sel(time=slice(start,end)).isel(time=slice(0, 24)) 
+            #sst1=sstEN.sel(time=slice(start,end)).isel(time=slice(0, 24)) to get sst for testing
+            #print(f'Event {s}: start={start}, end={end}, sst1.shape={sst1.shape}')
+            monthsLN.append(var0) # append the 24 month periods
+            #sstENmonth.append(sst1)
+        #print("monthsEN=",monthsEN)
+        
+        for i,v in enumerate(monthsLN):
+            v['time'] = np.arange(24)  # Assign a consistent time coordinate
+            monthsLN[i] = v
 
-    monthsmemsLN=np.stack(memLN,axis=0)
+        events_fb_ln=xr.concat(monthsLN, dim='event')
+        meaneventsLN_fb=events_fb_ln.mean('event')
+        #meaneventsEN_sst=events_sst_en.mean('event')
+        memLN_fb.append(meaneventsEN_fb) # append for each ensemble member
+        #memEN_sst.append(meaneventsEN_sst)
 
-    print("NaN check on monthsmemsEN:", np.isnan(monthsmemsEN).any())
-    print("NaN check on monthsmemsLN:", np.isnan(monthsmemsLN).any())
+    monthsmemsLN_fb=xr.concat(memLN_fb,dim='member')
+    #monthsmemsEN_sst=xr.concat(memEN_sst,dim='member')
 
-    LN_2d=np.nanmean(np.nanmean(monthsmemsLN,axis=2),axis=0)
-    EN_2d=np.nanmean(np.nanmean(monthsmemsEN,axis=2),axis=0)
-
-    return monthsmemsEN,monthsmemsLN,EN_2d,LN_2d
+    # EN2D and LN2d if you want to get rid of member, months
+    return monthsmemsEN_fb,monthsmemsLN_fb
 
 
