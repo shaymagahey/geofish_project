@@ -1,0 +1,10 @@
+variables you want are:
+temperature, nitrogen, phosphorus, chlorophyll, DIC and NPP
+NO3
+spChl
+diazChl
+diatChl
+DIC
+NO3
+phosphorous, PO4? Ask
+NPP? think we need to calc

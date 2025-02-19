@@ -108,9 +108,14 @@ def var_composites(data,yrs,ninoyrs_mem,ninayrs_mem,nmonths):
             precmonths=nmonths/2 # months before en peak
             # Nino peak= thisyrsen[s], then subtract nmonths/2 for preceding period
             start=np.array(thisyrsen[s].values,dtype='datetime64[M]')-np.timedelta64(int(precmonths),'M')
+            #print('start=',start)
             end=start+np.timedelta64(nmonths,'M')
+            #print('end=',end)
             var1=varEN.sel(time=slice(start,end)).isel(time=slice(0, nmonths)) 
             monthsEN.append(var1) # append the 24 month periods
+            # appends each event for this member # append the 24 month periods
+            # appends each event for this member
+            #print(var1) # append the 24 month periods
             # appends each event for this member
 
         # this enumerate loop is the key to getting xr.concat to stack correctly

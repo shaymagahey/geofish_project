@@ -1,0 +1,10 @@
+variables you want are:
+temperature, nitrogen, phosphorus, chlorophyll, DIC and NPP
+NO3
+spChl (done) small phyto chlorophyll, mg/m3
+diazChl done diazotroph chlorophyll mg/m3
+diatChl done diatom chlorophyll mg/m3
+DIC done dissolved inorganic carbon mmol/m^3
+NO3 done dissolved inorganic nitrate mmol/m^3
+phosphorous, PO4? Ask
+NPP? think we need to calc
