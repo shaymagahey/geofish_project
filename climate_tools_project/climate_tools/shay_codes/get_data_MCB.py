@@ -33,7 +33,7 @@ mcbstr2="ocn/proc/tseries/month_1/"
 mcbnums=["01","02","03","04","05","06","07","09","10"]
 # run 08 is missing so exclude that
 mcb=[]
-var='NO3'
+var='diat_light_lim_surf'
 for i in range(len(mcbnums)):
     #filename1='b.e21.BWSSP245cmip6.f09_g17.CMIP6-SSP2-4.5-WACCM.0'+nums[i]+'.pop.h.TEMP.201501-206412.nc'
     #files_arise=glob.glob(arisebase+filestr+nums[i]+'/'+str2+filename)
@@ -71,7 +71,7 @@ regridded_data = regridder(rgvar)
 var_rg=xr.where(regridded_data==0,np.nan,regridded_data)
 
 
-var_data= xr.DataArray(var_rg, dims=["member", "time",'z_t', "lat", "lon"],name=var)
+var_data= xr.DataArray(var_rg, dims=["member", "time", "lat", "lon"],name=var)
 
 
 path_to_your_scratch='/glade/derecho/scratch/smagahey/geofish/'

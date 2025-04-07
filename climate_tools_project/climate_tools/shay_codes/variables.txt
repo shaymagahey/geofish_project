@@ -8,3 +8,8 @@ DIC done dissolved inorganic carbon mmol/m^3
 NO3 done dissolved inorganic nitrate mmol/m^3
 phosphorous, DOP
 NPP? think we need to calc diazC_zint_100m
+SiO3 silicon dioxide (for diatoms)
+
+N_lim_surf untless
+P_lim_surf
+light_lim_surf "Units = 1"

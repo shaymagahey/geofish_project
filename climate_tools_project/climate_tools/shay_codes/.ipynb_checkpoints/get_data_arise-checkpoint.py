@@ -29,7 +29,7 @@ str2="ocn/proc/tseries/month_1/"
 # loop through each member and extract desired data
 # ----------------------------------------------------------------------------
 
-var='NO3' # variable of interest
+var='diat_light_lim_surf' # variable of interest
 # call ssp245 files / filepaths, use glob.glob & * for pattern matching since files have slightly different names
 # using glob because the dates for some files are 2035-2070 and others are 2035-2069 & this is easier than defining each separately
 nums=["01","02","03","04","05","06","07","08","09","10"] # ensemble member numbers
@@ -68,7 +68,7 @@ regridded_data = regridder(rgvar)
 var_rg=xr.where(regridded_data==0,np.nan,regridded_data)
 
 
-var_data= xr.DataArray(var_rg, dims=["member", "time",'z_t', "lat", "lon"],name=var)
+var_data= xr.DataArray(var_rg, dims=["member", "time", "lat", "lon"],name=var)
 
 
 path_to_your_scratch='/glade/derecho/scratch/smagahey/geofish/'
