@@ -23,7 +23,8 @@ import xesmf as xe
 
 ssp245base="/glade/collections/cdg/data/CMIP6/ScenarioMIP/NCAR/CESM2-WACCM/ssp585/"
 #ssp245dirs="r"+num[i]+"i1p1f1"
-ssp_str2="/Omon/tos/gr/v202*/"
+var='chlpico'
+ssp_str2="/Omon/"+var+"/gr/v202*/"
 #ssp_str2='/atm/proc/tseries/month_1/'
 # ---------------------------------------------------------------------------
 # loop through each member and extract desired data
@@ -32,31 +33,49 @@ ssp_str2="/Omon/tos/gr/v202*/"
 # add if statements for v variables probs rip
 
 ssp245_f1=[]
-var='tos' # variable of interest
+ # variable of interest
 # call ssp245 files / filepaths, use glob.glob & * for pattern matching since files have slightly different names
 # using glob because the dates for some files are 2035-2070 and others are 2035-2069 & this is easier than defining each separately
 nums=["1","2","3","4","5"] # ensemble member numbers
 for i in range(len(nums)):
     print("member=",nums[i])
-    ssp245dirs="r"+nums[i]+"i1p1f1"
-    print(ssp245dirs)
-    ssp_file="tos_Omon_CESM2-WACCM_ssp585_"+ssp245dirs+"_gr_*.nc"
-    files_ssp1=glob.glob(ssp245base+ssp245dirs+ssp_str2+ssp_file) # string for files, glob means there's pattern matching
-    temp_data=[] 
-    print('filepath is',files_ssp1)
-    # there are two files per member, so use the following loop to append
-    for x in range(len(files_ssp1)):
+    if i==0:
+        ssp245dirs="r"+nums[i]+"i1p1f1"
+        print(ssp245dirs)
+        ssp_file=var+"_Omon_CESM2-WACCM_ssp585_"+ssp245dirs+"_gr_*.nc"
+        files_ssp1=glob.glob(ssp245base+ssp245dirs+"/Omon/"+var+"/gr/v201*/"+ssp_file) # string for files, glob means there's pattern matching
+        temp_data=[] 
+        print('filepath is',files_ssp1)
+        # there are two files per member, so use the following loop to append
+        for x in range(len(files_ssp1)):
         
-        f=files_ssp1[x]
+            f=files_ssp1[x]
         
-        dsssp=xr.open_dataset(f)
-        print(f)
-        temp_ssp=dsssp[var]
-        #temp_data.append(temp_ssp)
-    #ds=xr.open_dataset(files_ssp1[0])
-    #temp_thismem=ds[var]
+            dsssp=xr.open_dataset(f)
+            print(f)
+            temp_ssp=dsssp[var].isel(time=slice(0,1032))
+            temp_data.append(temp_ssp)
+    else:
+        ssp245dirs="r"+nums[i]+"i1p1f1"
+        print(ssp245dirs)
+        ssp_file=var+"_Omon_CESM2-WACCM_ssp585_"+ssp245dirs+"_gr_*.nc"
+        files_ssp1=glob.glob(ssp245base+ssp245dirs+ssp_str2+ssp_file) # string for files, glob means there's pattern matching
+        temp_data=[] 
+        print('filepath is',files_ssp1)
+        # there are two files per member, so use the following loop to append
+        for x in range(len(files_ssp1)):
+        
+            f=files_ssp1[x]
+        
+            dsssp=xr.open_dataset(f)
+            print(f)
+            temp_ssp=dsssp[var] #.isel(time=slice(0,1032))
+            temp_data.append(temp_ssp)
+    
+    
     temp_thismem=xr.concat(temp_data,dim='time')
-    #print(files_ssp1)
+    
+    
     ssp245_f1.append(temp_thismem)
 ssp585_all=xr.concat(ssp245_f1,dim='member')
 # for temp, this was an 88 GB file, so you should save it to scratch: definitely save a file for future reference bc this takes an ETERNITY to run
@@ -86,5 +105,5 @@ var_data= xr.DataArray(var_rg, dims=["member", "time",'z_t', "lat", "lon"],name=
 '''
 path_to_your_scratch='/glade/derecho/scratch/smagahey/geofish/'
 # BE CAREFUL: scratch storage is temporary. 180 days?
-ssp585_all.to_netcdf(path_to_your_scratch+'ssp585.'+var+'.allmems.nc')
+ssp585_all.to_netcdf(path_to_your_scratch+'ssp585.'+var+'.allmems_2015_2100.nc')
 
